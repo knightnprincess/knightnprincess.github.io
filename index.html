@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#15151d" />
+<title>Ogrefall: Rescue the Princess</title>
+<style>
+  :root {
+    --bg: #0f1017;
+    --panel: #1b1d28;
+    --panel2: #252838;
+    --line: #4c5068;
+    --text: #f4edcf;
+    --muted: #bbb49d;
+    --gold: #f4c542;
+    --red: #e34d59;
+    --green: #67c66f;
+    --blue: #62a9e8;
+    --purple: #a77ae8;
+    --shadow: #08090e;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
+  body {
+    font-family: "Courier New", monospace;
+    image-rendering: pixelated;
+    overflow-x: hidden;
+    background:
+      radial-gradient(circle at 30% 10%, #23263a 0 10%, transparent 30%),
+      linear-gradient(#11131b, #0b0c12);
+  }
+  button, select { font: inherit; }
+  button { touch-action: manipulation; }
+
+  .app {
+    width: min(1180px, 100%);
+    margin: 0 auto;
+    padding: 10px;
+  }
+
+  .titlebar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    border: 4px solid var(--line);
+    background: #151722;
+    box-shadow: 6px 6px 0 var(--shadow);
+    padding: 10px 14px;
+    margin-bottom: 10px;
+  }
+  .titlebar h1 { margin: 0; font-size: clamp(18px, 3vw, 30px); letter-spacing: 1px; color: var(--gold); }
+  .subtitle { color: var(--muted); font-size: 12px; }
+  .save-controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+  .btn {
+    border: 3px solid #6a6f89;
+    background: #303449;
+    color: var(--text);
+    padding: 8px 10px;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 #0a0b10;
+    min-height: 38px;
+  }
+  .btn:hover { filter: brightness(1.18); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #0a0b10; }
+  .btn:disabled { opacity: .42; cursor: not-allowed; filter: grayscale(1); }
+  .btn.gold { background: #7d5e13; border-color: #d6a92d; }
+  .btn.red { background: #6a2830; border-color: #b94551; }
+  .btn.green { background: #285c32; border-color: #5bb06b; }
+  .btn.blue { background: #264c6a; border-color: #5794be; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr) 300px;
+    gap: 10px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 4px solid var(--line);
+    box-shadow: 6px 6px 0 var(--shadow);
+    padding: 10px;
+  }
+  .panel h2, .panel h3 { margin: 0 0 8px; color: var(--gold); }
+  .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .small { font-size: 12px; color: var(--muted); }
+
+  .portrait-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .pixel-portrait {
+    width: 74px;
+    height: 74px;
+    border: 3px solid #6d728d;
+    background: #0d0f16;
+    position: relative;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+  .knight-sprite, .enemy-sprite { width: 64px; height: 64px; position: absolute; left: 5px; top: 5px; }
+  .knight-sprite::before {
+    content: "";
+    position: absolute;
+    width: 8px; height: 8px;
+    background: #d8dbe2;
+    box-shadow:
+      8px 0 #d8dbe2, 16px 0 #bfc4ce, 24px 0 #bfc4ce,
+      0 8px #d8dbe2, 8px 8px #7b8190, 16px 8px #151924, 24px 8px #7b8190, 32px 8px #bfc4ce,
+      0 16px #bfc4ce, 8px 16px #bfc4ce, 16px 16px #e1b68a, 24px 16px #e1b68a, 32px 16px #bfc4ce,
+      8px 24px #3a5b9b, 16px 24px #3a5b9b, 24px 24px #3a5b9b, 32px 24px #3a5b9b,
+      0 32px #bfc4ce, 8px 32px #3a5b9b, 16px 32px #d6b03d, 24px 32px #3a5b9b, 32px 32px #3a5b9b, 40px 32px #d8dbe2,
+      8px 40px #3a5b9b, 16px 40px #3a5b9b, 24px 40px #3a5b9b, 32px 40px #3a5b9b,
+      8px 48px #7b8190, 16px 48px #7b8190, 24px 48px #7b8190, 32px 48px #7b8190,
+      8px 56px #3a3030, 16px 56px #3a3030, 24px 56px #3a3030, 32px 56px #3a3030;
+  }
+
+  .bars { display: grid; gap: 6px; margin: 10px 0; }
+  .bar-row { display: grid; grid-template-columns: 56px 1fr 72px; align-items: center; gap: 6px; font-size: 12px; }
+  .bar { height: 16px; background: #0a0b10; border: 2px solid #555a70; position: relative; }
+  .fill { height: 100%; width: 50%; transition: width .25s ease; }
+  .fill.hp { background: var(--red); }
+  .fill.stamina { background: var(--green); }
+  .fill.xp { background: var(--blue); }
+
+  .stats { display: grid; gap: 6px; }
+  .stat {
+    background: var(--panel2);
+    border: 2px solid #51566d;
+    padding: 7px;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 6px;
+    align-items: center;
+  }
+  .stat .value { color: var(--gold); font-weight: bold; }
+  .plus { width: 30px; height: 30px; padding: 0; }
+
+  .inventory { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .slot { min-height: 48px; border: 2px solid #4b5066; background: #141621; padding: 4px; font-size: 10px; text-align: center; }
+
+  .center-stage { min-width: 0; }
+  .world {
+    min-height: 390px;
+    position: relative;
+    overflow: hidden;
+    background: #24391f;
+    border: 4px solid var(--line);
+    box-shadow: 6px 6px 0 var(--shadow);
+  }
+  #worldCanvas { width: 100%; height: auto; display: block; background: #24391f; image-rendering: pixelated; }
+  .world-hud {
+    position: absolute;
+    inset: 8px 8px auto 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .hud-chip { background: rgba(10,11,16,.82); border: 2px solid #656b82; padding: 5px 7px; font-size: 11px; }
+  .map-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    background: rgba(10,11,16,.9);
+    border: 2px solid #656b82;
+    padding: 6px 10px;
+    font-size: 12px;
+    text-align: center;
+    max-width: calc(100% - 16px);
+  }
+
+  .mobile-controls {
+    display: none;
+    grid-template-columns: repeat(3, 54px);
+    grid-template-rows: repeat(3, 46px);
+    justify-content: center;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .move-btn { padding: 0; font-size: 18px; }
+  .move-btn[data-dir="up"] { grid-column: 2; grid-row: 1; }
+  .move-btn[data-dir="left"] { grid-column: 1; grid-row: 2; }
+  .move-btn[data-dir="action"] { grid-column: 2; grid-row: 2; }
+  .move-btn[data-dir="right"] { grid-column: 3; grid-row: 2; }
+  .move-btn[data-dir="down"] { grid-column: 2; grid-row: 3; }
+
+  .zone-list { display: grid; gap: 6px; }
+  .zone-btn { text-align: left; width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .zone-btn.active { border-color: var(--gold); color: var(--gold); }
+
+  .quest { background: #22202b; border: 2px solid #5d5369; padding: 8px; margin-bottom: 8px; }
+  .quest.done { border-color: #4c8a57; color: #bce8bf; }
+  .quest strong { color: var(--gold); }
+
+  .log {
+    height: 175px;
+    overflow-y: auto;
+    background: #0d0f16;
+    border: 3px solid #4c5068;
+    padding: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .log div { margin-bottom: 4px; }
+  .log .good { color: #8bd890; }
+  .log .bad { color: #ef7e87; }
+  .log .info { color: #84bce9; }
+  .log .goldtext { color: #f4c542; }
+
+  .battle-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3,4,8,.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    z-index: 20;
+  }
+  .battle-overlay.show { display: flex; }
+  .battle-box {
+    width: min(920px, 100%);
+    max-height: 96vh;
+    overflow-y: auto;
+    background: #191b26;
+    border: 5px solid #6a6f89;
+    box-shadow: 10px 10px 0 #050609;
+    padding: 12px;
+  }
+  .battle-top { display: grid; grid-template-columns: 1fr 110px 1fr; align-items: center; gap: 10px; }
+  .combatant { background: #242737; border: 3px solid #555b72; padding: 10px; min-height: 150px; }
+  .versus { text-align: center; font-size: 28px; color: var(--gold); }
+  .enemy-art { width: 96px; height: 96px; margin: 0 auto 8px; position: relative; image-rendering: pixelated; }
+  .enemy-art .emoji { font-size: 70px; filter: drop-shadow(4px 4px 0 #050609); line-height: 96px; text-align: center; }
+
+  .battle-arena {
+    margin-top: 10px;
+    position: relative;
+    min-height: 180px;
+    background: linear-gradient(#27383d 0 70%, #4d6741 70% 100%);
+    border: 3px solid #555b72;
+    overflow: hidden;
+  }
+  .arena-ground {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 42px;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 16px, rgba(0,0,0,.08) 16px 32px),
+      #556f46;
+  }
+  .battle-actor {
+    position: absolute;
+    bottom: 34px;
+    width: 120px;
+    text-align: center;
+    transform-origin: center bottom;
+    transition: transform .25s ease;
+    user-select: none;
+  }
+  #arenaPlayer { left: 70px; }
+  #arenaEnemy { right: 70px; }
+  .battle-actor .avatar {
+    font-size: 82px;
+    line-height: 1;
+    filter: drop-shadow(6px 6px 0 rgba(0,0,0,.45));
+    display: inline-block;
+  }
+  .battle-actor .tag {
+    margin-top: 4px;
+    display: inline-block;
+    background: rgba(9,10,14,.8);
+    border: 2px solid #666d84;
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+  .battle-actor.enemy .avatar { transform: scaleX(-1); }
+  .impact {
+    position: absolute;
+    top: 58px;
+    left: 50%;
+    transform: translateX(-50%) scale(0);
+    font-size: 50px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .action-banner {
+    margin-top: 8px;
+    min-height: 28px;
+    text-align: center;
+    background: #10131b;
+    border: 2px solid #565b73;
+    padding: 5px 8px;
+    color: var(--gold);
+    font-size: 12px;
+  }
+  .attack-right { animation: attackRight .35s ease; }
+  .attack-left { animation: attackLeft .35s ease; }
+  .hit-shake { animation: hitShake .35s ease; }
+  .impact-burst { animation: impactBurst .35s ease; }
+  .flash-hit { animation: flashHit .35s ease; }
+  @keyframes attackRight {
+    0% { transform: translateX(0) scale(1); }
+    45% { transform: translateX(78px) scale(1.08); }
+    100% { transform: translateX(0) scale(1); }
+  }
+  @keyframes attackLeft {
+    0% { transform: translateX(0) scaleX(-1) scale(1); }
+    45% { transform: translateX(-78px) scaleX(-1) scale(1.08); }
+    100% { transform: translateX(0) scaleX(-1) scale(1); }
+  }
+  @keyframes hitShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-10px); }
+    40% { transform: translateX(12px); }
+    60% { transform: translateX(-8px); }
+    80% { transform: translateX(6px); }
+  }
+  @keyframes impactBurst {
+    0% { opacity: 0; transform: translateX(-50%) scale(.1); }
+    45% { opacity: 1; transform: translateX(-50%) scale(1); }
+    100% { opacity: 0; transform: translateX(-50%) scale(1.2); }
+  }
+  @keyframes flashHit {
+    0%, 100% { filter: drop-shadow(6px 6px 0 rgba(0,0,0,.45)); }
+    50% { filter: brightness(1.6) drop-shadow(6px 6px 0 rgba(0,0,0,.45)); }
+  }
+
+  .battle-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .action-card { border: 3px solid #575d75; background: #292d40; padding: 8px; }
+  .action-card h4 { margin: 0 0 6px; color: var(--gold); }
+  .choices { display: flex; gap: 6px; flex-wrap: wrap; }
+  .choice-btn.selected { outline: 3px solid var(--gold); background: #5f4b1b; }
+  .battle-command { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; margin-top: 10px; }
+  .battle-log { height: 145px; margin-top: 10px; }
+
+  .modal {
+    position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
+    background: rgba(2,3,6,.9); padding: 12px;
+  }
+  .modal.show { display: flex; }
+  .modal-card { width: min(650px, 100%); background: #1b1d28; border: 5px solid #6a6f89; box-shadow: 10px 10px 0 #050609; padding: 18px; text-align: center; }
+  .modal-card h2 { color: var(--gold); font-size: clamp(24px, 6vw, 44px); margin: 0 0 10px; }
+  .princess { font-size: 80px; }
+  .encounter-art { font-size: 76px; margin: 8px 0; }
+  .encounter-sub { color: var(--muted); margin-bottom: 10px; }
+  .encounter-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    background: #12141d; border: 3px solid var(--gold); color: var(--text);
+    padding: 10px 16px; z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .toast.show { opacity: 1; }
+
+  .ios-notice {
+    margin-bottom: 10px;
+    border: 3px solid #d6a92d;
+    background: #3b2f12;
+    color: #fff4bf;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .ios-notice.ready { display: none; }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 250px 1fr; }
+    .right-panel { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mobile-controls { display: grid; }
+  }
+  @media (max-width: 700px) {
+    .app { padding: 6px; }
+    .titlebar { align-items: flex-start; flex-direction: column; }
+    .layout { grid-template-columns: 1fr; }
+    .left-panel { order: 2; }
+    .center-stage { order: 1; }
+    .right-panel { order: 3; grid-template-columns: 1fr; }
+    .world { min-height: unset; }
+    .battle-top { grid-template-columns: 1fr; }
+    .versus { font-size: 18px; }
+    .battle-actions { grid-template-columns: 1fr; }
+    .battle-command { grid-template-columns: 1fr 1fr; }
+    .battle-command .attack { grid-column: 1 / -1; }
+    .inventory { grid-template-columns: repeat(6, 1fr); }
+    .battle-actor { width: 90px; }
+    #arenaPlayer { left: 24px; }
+    #arenaEnemy { right: 24px; }
+    .battle-actor .avatar { font-size: 66px; }
+  }
+  @media (max-width: 430px) {
+    .inventory { grid-template-columns: repeat(4, 1fr); }
+    .bar-row { grid-template-columns: 48px 1fr 58px; }
+    .save-controls .btn { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ios-notice" id="iosNotice"><strong>iPhone note:</strong> Interactive controls require Safari. If this page is open in the Files/Quick Look or ChatGPT preview, tap Share and choose <strong>Open in Safari</strong>. The game will hide this notice after JavaScript starts.</div>
+  <header class="titlebar">
+    <div>
+      <h1>⚔ OGREFALL</h1>
+      <div class="subtitle">A pixel adventure RPG — rescue Princess Elara from the Iron Ogre.</div>
+    </div>
+    <div class="save-controls">
+      <button class="btn blue" id="saveBtn">Save</button>
+      <button class="btn" id="loadBtn">Load</button>
+      <button class="btn red" id="resetBtn">New Game</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel left-panel">
+      <div class="panel-title"><h2>Sir Rowan</h2><span id="levelText">Lv. 1</span></div>
+      <div class="portrait-wrap">
+        <div class="pixel-portrait"><div class="knight-sprite"></div></div>
+        <div>
+          <div><strong id="rankText">Village Squire</strong></div>
+          <div class="small">Gold: <span id="goldText">0</span> 🪙</div>
+          <div class="small">Skill Points: <span id="skillText">0</span></div>
+          <div class="small">Wins: <span id="winsText">0</span></div>
+        </div>
+      </div>
+
+      <div class="bars">
+        <div class="bar-row"><span>HP</span><div class="bar"><div class="fill hp" id="hpBar"></div></div><span id="hpText"></span></div>
+        <div class="bar-row"><span>Energy</span><div class="bar"><div class="fill stamina" id="staminaBar"></div></div><span id="staminaText"></span></div>
+        <div class="bar-row"><span>XP</span><div class="bar"><div class="fill xp" id="xpBar"></div></div><span id="xpText"></span></div>
+      </div>
+
+      <h3>Attributes</h3>
+      <div class="stats">
+        <div class="stat"><span>💪 Strength</span><span class="value" id="strText">1</span><button class="btn plus" data-stat="strength">+</button></div>
+        <div class="stat"><span>🦶 Agility</span><span class="value" id="agiText">1</span><button class="btn plus" data-stat="agility">+</button></div>
+        <div class="stat"><span>🧠 Battle IQ</span><span class="value" id="intText">1</span><button class="btn plus" data-stat="intelligence">+</button></div>
+        <div class="stat"><span>🛡 Endurance</span><span class="value" id="endText">1</span><button class="btn plus" data-stat="endurance">+</button></div>
+      </div>
+
+      <h3 style="margin-top:12px">Inventory</h3>
+      <div class="inventory" id="inventory"></div>
+    </aside>
+
+    <section class="center-stage">
+      <div class="world">
+        <canvas id="worldCanvas" width="640" height="420" aria-label="Adventure world map"></canvas>
+        <div class="world-hud">
+          <div class="hud-chip" id="zoneTitle">Greenmeadow</div>
+          <div class="hud-chip">Move: WASD / arrows · Interact: SPACE</div>
+        </div>
+        <div class="map-hint" id="mapHint">Explore the world. Visible monsters can be attacked or avoided. Step onto portals to change locations.</div>
+      </div>
+      <div class="mobile-controls" aria-label="Mobile movement controls">
+        <button class="btn move-btn" data-dir="up">▲</button>
+        <button class="btn move-btn" data-dir="left">◀</button>
+        <button class="btn move-btn gold" data-dir="action">⚔</button>
+        <button class="btn move-btn" data-dir="right">▶</button>
+        <button class="btn move-btn" data-dir="down">▼</button>
+      </div>
+      <div class="panel" style="margin-top:10px">
+        <div class="panel-title"><h3>Adventure Log</h3><button class="btn" id="restBtn">Rest at Camp (10 🪙)</button></div>
+        <div class="log" id="mainLog"></div>
+      </div>
+    </section>
+
+    <aside class="right-panel">
+      <div class="panel">
+        <h2>World Zones</h2>
+        <div class="zone-list" id="zoneList"></div>
+      </div>
+      <div class="panel">
+        <h2>Mission</h2>
+        <div class="quest" id="mainQuest">
+          <strong>Main Quest: The Stolen Princess</strong><br>
+          Princess Elara is imprisoned in Ogrekeep. Grow strong enough to defeat the Iron Ogre.
+        </div>
+        <div class="quest" id="trainingQuest"><strong>Training:</strong> Reach level 3.</div>
+        <div class="quest" id="hunterQuest"><strong>Monster Hunter:</strong> Defeat 12 monsters.</div>
+        <div class="quest" id="ogreQuest"><strong>Final Trial:</strong> Enter Ogrekeep and win.</div>
+        <div class="small" id="ogreWarning">The Ogre begins with overwhelming stats. Grinding is essential.</div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="battle-overlay" id="battleOverlay">
+  <div class="battle-box">
+    <div class="panel-title"><h2 id="battleTitle">Battle</h2><span id="turnText">Your turn</span></div>
+    <div class="battle-top">
+      <div class="combatant">
+        <h3>Sir Rowan</h3>
+        <div class="enemy-art"><div class="emoji">🛡️</div></div>
+        <div class="bar-row"><span>HP</span><div class="bar"><div class="fill hp" id="battlePlayerHpBar"></div></div><span id="battlePlayerHpText"></span></div>
+        <div class="small" id="playerCombatStats"></div>
+      </div>
+      <div class="versus">VS</div>
+      <div class="combatant">
+        <h3 id="enemyName">Goblin</h3>
+        <div class="enemy-art"><div class="emoji" id="enemyEmoji">👺</div></div>
+        <div class="bar-row"><span>HP</span><div class="bar"><div class="fill hp" id="battleEnemyHpBar"></div></div><span id="battleEnemyHpText"></span></div>
+        <div class="small" id="enemyCombatStats"></div>
+      </div>
+    </div>
+
+    <div class="battle-arena" id="battleArena">
+      <div class="impact" id="impactFx">💥</div>
+      <div class="battle-actor" id="arenaPlayer">
+        <div class="avatar" id="arenaPlayerAvatar">🛡️</div>
+        <div class="tag">Sir Rowan</div>
+      </div>
+      <div class="battle-actor enemy" id="arenaEnemy">
+        <div class="avatar" id="arenaEnemyAvatar">👺</div>
+        <div class="tag" id="arenaEnemyTag">Goblin Raider</div>
+      </div>
+      <div class="arena-ground"></div>
+    </div>
+    <div class="action-banner" id="actionBanner">Choose how to strike.</div>
+
+    <div class="battle-actions">
+      <div class="action-card">
+        <h4>1. Choose Attack Limb</h4>
+        <div class="choices">
+          <button class="btn choice-btn selected" data-limb="hand">✊ Hand — accurate</button>
+          <button class="btn choice-btn" data-limb="leg">🦵 Leg — powerful</button>
+        </div>
+      </div>
+      <div class="action-card">
+        <h4>2. Choose Enemy Body Part</h4>
+        <div class="choices">
+          <button class="btn choice-btn" data-target="head">Head</button>
+          <button class="btn choice-btn selected" data-target="torso">Torso</button>
+          <button class="btn choice-btn" data-target="arms">Arms</button>
+          <button class="btn choice-btn" data-target="legs">Legs</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="battle-command">
+      <button class="btn red" id="fleeBtn">Flee</button>
+      <button class="btn blue" id="potionBtn">Potion (<span id="potionCount">0</span>)</button>
+      <button class="btn gold attack" id="attackBtn">ATTACK</button>
+    </div>
+    <div class="log battle-log" id="battleLog"></div>
+  </div>
+</div>
+
+<div class="modal" id="encounterModal">
+  <div class="modal-card">
+    <h2 id="encounterTitle">Monster Spotted!</h2>
+    <div class="encounter-art" id="encounterArt">👺</div>
+    <div class="encounter-sub" id="encounterSub">A wild monster blocks the road.</div>
+    <p id="encounterDesc">Attack it or flee before the battle begins.</p>
+    <div class="encounter-actions">
+      <button class="btn gold" id="encounterAttackBtn">Attack</button>
+      <button class="btn red" id="encounterFleeBtn">Flee</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="victoryModal">
+  <div class="modal-card">
+    <div class="princess">👸</div>
+    <h2>PRINCESS RESCUED!</h2>
+    <p>You defeated the Iron Ogre and freed Princess Elara. The kingdom will remember Sir Rowan forever.</p>
+    <p id="victoryStats"></p>
+    <button class="btn gold" id="continueBtn">Continue Adventure</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('worldCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const zones = [
+    { id:'meadow', name:'Greenmeadow', level:1, color:'#3f7138', accent:'#6ca54f', monsters:['rat','monkey','capybara'], unlock:1, desc:'Safe fields for new adventurers.' },
+    { id:'forest', name:'Whispering Forest', level:3, color:'#244b2a', accent:'#3d7b45', monsters:['goblin','monkey','lion'], unlock:3, desc:'Goblin trails and hungry beasts.' },
+    { id:'swamp', name:'Murkfen Swamp', level:5, color:'#36513a', accent:'#58705b', monsters:['rat','goblin','troll'], unlock:5, desc:'Tougher monsters guard better loot.' },
+    { id:'highlands', name:'Lion Highlands', level:7, color:'#766b3a', accent:'#b09a56', monsters:['lion','troll','capybara'], unlock:7, desc:'Elite creatures roam these cliffs.' },
+    { id:'ogrekeep', name:'Ogrekeep', level:9, color:'#4a2d2b', accent:'#7c3e37', monsters:['ogre'], unlock:9, desc:'The Princess waits beyond the black gate.' }
+  ];
+
+  const monsterBook = {
+    rat: { name:'Giant Rat', emoji:'🐀', hp:25, str:3, agi:5, iq:2, end:2, xp:18, gold:[3,7], scale:0.75, loot:'Cheese' },
+    monkey: { name:'Wild Monkey', emoji:'🐒', hp:35, str:4, agi:7, iq:4, end:3, xp:25, gold:[5,10], scale:0.92, loot:'Banana' },
+    capybara: { name:'War Capybara', emoji:'🦫', hp:50, str:5, agi:3, iq:3, end:7, xp:32, gold:[7,13], scale:1.1, loot:'River Herb' },
+    goblin: { name:'Goblin Raider', emoji:'👺', hp:48, str:7, agi:6, iq:5, end:4, xp:38, gold:[10,18], scale:1.1, loot:'Goblin Dagger' },
+    lion: { name:'Golden Lion', emoji:'🦁', hp:72, str:10, agi:9, iq:5, end:7, xp:58, gold:[15,28], scale:1.35, loot:'Lion Fang' },
+    troll: { name:'Stone Troll', emoji:'🧌', hp:100, str:13, agi:4, iq:4, end:13, xp:78, gold:[22,36], scale:1.6, loot:'Troll Hide' },
+    ogre: { name:'The Iron Ogre', emoji:'👹', hp:380, str:34, agi:18, iq:24, end:32, xp:500, gold:[250,300], scale:1, loot:'Ogre Crown', boss:true }
+  };
+
+  const defaultState = () => ({
+    version: 2,
+    player: {
+      level:1, xp:0, xpNext:70, skillPoints:0,
+      strength:5, agility:5, intelligence:5, endurance:5,
+      hp:80, stamina:55, gold:12,
+      wins:0, losses:0, potions:2,
+      inventory:['Rusty Sword','Wooden Shield'],
+      zone:'meadow', x:310, y:220,
+      rescued:false
+    },
+    world: { seed: Math.floor(Math.random()*999999), encounterCooldown: 0 },
+    quests: { level3:false, hunter:false, ogre:false }
+  });
+
+  let state = defaultState();
+  let battle = null;
+  let selectedLimb = 'hand';
+  let selectedTarget = 'torso';
+  let inputLock = false;
+  let toastTimer = null;
+  let zoneActors = [];
+  let zonePortals = [];
+  let pendingEncounter = null;
+  let actionAnimTimer = null;
+
+  const $ = id => document.getElementById(id);
+  const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+  const rand = (min,max) => Math.floor(Math.random()*(max-min+1))+min;
+
+  const storage = (() => {
+    let memory = null;
+    try {
+      const probe = '__ogrefall_probe__';
+      localStorage.setItem(probe, '1');
+      localStorage.removeItem(probe);
+      return {
+        get: key => localStorage.getItem(key),
+        set: (key, value) => localStorage.setItem(key, value)
+      };
+    } catch (err) {
+      return {
+        get: () => memory,
+        set: (key, value) => { memory = value; }
+      };
+    }
+  })();
+
+  function bindTap(el, handler){
+    let lastTouch = 0;
+    el.addEventListener('touchend', event => {
+      event.preventDefault();
+      lastTouch = Date.now();
+      handler(event);
+    }, { passive:false });
+    el.addEventListener('click', event => {
+      if(Date.now() - lastTouch < 700) return;
+      handler(event);
+    });
+  }
+
+  function maxHp(){ return 55 + state.player.endurance * 5 + state.player.level * 5; }
+  function maxStamina(){ return 35 + state.player.agility * 3 + state.player.endurance * 2; }
+  function powerScore(){ const p=state.player; return p.strength+p.agility+p.intelligence+p.endurance+p.level*2; }
+  function rank(){
+    if(state.player.rescued) return 'Ogrebane Hero';
+    if(state.player.level>=10) return 'Royal Champion';
+    if(state.player.level>=7) return 'Knight-Errant';
+    if(state.player.level>=4) return 'Iron Vanguard';
+    return 'Village Squire';
+  }
+
+  function toast(msg){
+    const el=$('toast'); el.textContent=msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),1800);
+  }
+
+  function log(msg,type=''){
+    const el=$('mainLog');
+    const row=document.createElement('div'); row.className=type; row.textContent='› '+msg;
+    el.appendChild(row); el.scrollTop=el.scrollHeight;
+  }
+  function battleLog(msg,type=''){
+    const el=$('battleLog');
+    const row=document.createElement('div'); row.className=type; row.textContent='› '+msg;
+    el.appendChild(row); el.scrollTop=el.scrollHeight;
+  }
+
+  function currentZone(){ return zones.find(z=>z.id===state.player.zone) || zones[0]; }
+
+  function setActionBanner(msg){ $('actionBanner').textContent = msg; }
+
+  function dist(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
+  function findNearestActor(radius=36){
+    const p=state.player;
+    return zoneActors.find(a=>dist(p,a) <= radius) || null;
+  }
+  function findNearestPortal(radius=32){
+    const p=state.player;
+    return zonePortals.find(a=>dist(p,a) <= radius) || null;
+  }
+
+  function availableDestinations(){
+    const currentIndex = zones.findIndex(z=>z.id===state.player.zone);
+    const unlocked = zones.filter(z => state.player.level >= z.unlock || z.id==='meadow');
+    const picks = [];
+    const prev = zones[currentIndex-1];
+    const next = zones[currentIndex+1];
+    if(prev && (state.player.level >= prev.unlock || prev.id==='meadow')) picks.push(prev);
+    if(next && (state.player.level >= next.unlock || next.id==='meadow')) picks.push(next);
+    const meadow = zones[0];
+    if(meadow.id !== state.player.zone && !picks.find(z=>z.id===meadow.id)) picks.push(meadow);
+    unlocked.forEach(z=>{ if(z.id!==state.player.zone && !picks.find(v=>v.id===z.id) && picks.length<4) picks.push(z); });
+    return picks.slice(0,4);
+  }
+
+  function openEncounter(actor){
+    pendingEncounter = actor;
+    const info = monsterBook[actor.key];
+    $('encounterTitle').textContent = info.boss ? 'Boss Encounter!' : `${info.name} Spotted!`;
+    $('encounterArt').textContent = info.emoji;
+    $('encounterSub').textContent = `Zone: ${currentZone().name} · ${info.boss ? 'Extremely dangerous' : 'Visible on the map'}`;
+    $('encounterDesc').textContent = info.boss
+      ? 'The Iron Ogre towers over you. Attack if you dare, or back away.'
+      : `A ${info.name} stands in your path. Attack now or flee before battle begins.`;
+    $('encounterModal').classList.add('show');
+  }
+
+  function closeEncounter(){
+    pendingEncounter = null;
+    $('encounterModal').classList.remove('show');
+  }
+
+  function fleeEncounter(){
+    if(!pendingEncounter) return closeEncounter();
+    const actor = pendingEncounter;
+    actor.x = clamp(actor.x + rand(-90,90), 40, 600);
+    actor.y = clamp(actor.y + rand(-60,60), 55, 372);
+    log(`You avoid the ${monsterBook[actor.key].name} and slip away.`, 'info');
+    closeEncounter();
+    drawWorld();
+  }
+
+  function beginEncounterAttack(){
+    if(!pendingEncounter) return;
+    const actor = pendingEncounter;
+    closeEncounter();
+    startBattle(actor.key, actor.id);
+  }
+
+  function spawnZoneContent(){
+    const z = currentZone();
+    zoneActors = [];
+    zonePortals = [];
+
+    const positions = [
+      {x:95,y:110},{x:530,y:104},{x:140,y:305},{x:490,y:295},{x:250,y:110},{x:380,y:318}
+    ];
+
+    if(z.id === 'ogrekeep'){
+      zoneActors.push({ id:`${z.id}-ogre`, key:'ogre', x:320, y:168 });
+    } else {
+      const count = 5;
+      for(let i=0;i<count;i++){
+        const pos = positions[i % positions.length];
+        const key = z.monsters[i % z.monsters.length];
+        zoneActors.push({
+          id: `${z.id}-${i}-${key}`,
+          key,
+          x: pos.x + rand(-18,18),
+          y: pos.y + rand(-14,14)
+        });
+      }
+    }
+
+    const portalPositions = [
+      {x:70,y:75}, {x:568,y:82}, {x:568,y:340}, {x:72,y:338}
+    ];
+    availableDestinations().forEach((dest, idx) => {
+      const pos = portalPositions[idx];
+      if(pos){
+        zonePortals.push({ id:`portal-${dest.id}`, to:dest.id, x:pos.x, y:pos.y, label:dest.name });
+      }
+    });
+  }
+
+  function updateMapHint(){
+    const portal = findNearestPortal();
+    const actor = findNearestActor();
+    const z = currentZone();
+    if(portal){
+      $('mapHint').textContent = `Portal to ${portal.label} nearby — press SPACE to travel.`;
+      return;
+    }
+    if(actor){
+      const info = monsterBook[actor.key];
+      $('mapHint').textContent = `${info.name} nearby — press SPACE to choose ATTACK or FLEE.`;
+      return;
+    }
+    if(z.id === 'ogrekeep'){
+      $('mapHint').textContent = 'Ogrekeep is hostile. Move toward the Ogre or use portals to retreat.';
+    } else {
+      $('mapHint').textContent = 'Visible monsters roam the map. Fight them for XP, or use portals to travel.';
+    }
+  }
+
+  function updateUI(){
+    const p=state.player;
+    p.hp=clamp(p.hp,0,maxHp()); p.stamina=clamp(p.stamina,0,maxStamina());
+    $('levelText').textContent='Lv. '+p.level;
+    $('rankText').textContent=rank();
+    $('goldText').textContent=p.gold;
+    $('skillText').textContent=p.skillPoints;
+    $('winsText').textContent=p.wins;
+    $('strText').textContent=p.strength;
+    $('agiText').textContent=p.agility;
+    $('intText').textContent=p.intelligence;
+    $('endText').textContent=p.endurance;
+    $('hpText').textContent=`${Math.ceil(p.hp)}/${maxHp()}`;
+    $('staminaText').textContent=`${Math.ceil(p.stamina)}/${maxStamina()}`;
+    $('xpText').textContent=`${p.xp}/${p.xpNext}`;
+    $('hpBar').style.width=(p.hp/maxHp()*100)+'%';
+    $('staminaBar').style.width=(p.stamina/maxStamina()*100)+'%';
+    $('xpBar').style.width=(p.xp/p.xpNext*100)+'%';
+    document.querySelectorAll('.plus').forEach(b=>b.disabled=p.skillPoints<=0);
+    $('potionCount').textContent=p.potions;
+    $('restBtn').disabled=p.gold<10 || p.hp>=maxHp();
+    renderInventory();
+    renderZones();
+    updateQuests();
+    updateMapHint();
+    drawWorld();
+    if(battle) updateBattleUI();
+  }
+
+  function renderInventory(){
+    const el=$('inventory'); el.innerHTML='';
+    const items=[...state.player.inventory];
+    while(items.length<12) items.push('');
+    items.slice(0,12).forEach(item=>{
+      const slot=document.createElement('div'); slot.className='slot'; slot.textContent=item || '—'; el.appendChild(slot);
+    });
+  }
+
+  function renderZones(){
+    const el=$('zoneList'); el.innerHTML='';
+    zones.forEach(z=>{
+      const unlocked=state.player.level>=z.unlock || z.id==='meadow';
+      const b=document.createElement('button');
+      b.className='btn zone-btn'+(z.id===state.player.zone?' active':'');
+      b.disabled=!unlocked;
+      b.innerHTML=`<span>${unlocked?'':'🔒 '}${z.name}<small style="display:block;color:#aaa">${z.desc}</small></span><span>Lv.${z.unlock}+</span>`;
+      b.addEventListener('click',()=>travel(z.id)); el.appendChild(b);
+    });
+    $('zoneTitle').textContent=currentZone().name;
+  }
+
+  function updateQuests(){
+    const q=state.quests, p=state.player;
+    if(p.level>=3) q.level3=true;
+    if(p.wins>=12) q.hunter=true;
+    if(p.rescued) q.ogre=true;
+    $('trainingQuest').classList.toggle('done',q.level3);
+    $('trainingQuest').innerHTML=`<strong>${q.level3?'✓ ':''}Training:</strong> Reach level 3.`;
+    $('hunterQuest').classList.toggle('done',q.hunter);
+    $('hunterQuest').innerHTML=`<strong>${q.hunter?'✓ ':''}Monster Hunter:</strong> Defeat 12 monsters (${Math.min(p.wins,12)}/12).`;
+    $('ogreQuest').classList.toggle('done',q.ogre);
+    $('ogreQuest').innerHTML=`<strong>${q.ogre?'✓ ':''}Final Trial:</strong> Enter Ogrekeep and win.`;
+    $('mainQuest').classList.toggle('done',p.rescued);
+    if(p.rescued) $('mainQuest').innerHTML='<strong>✓ Main Quest Complete</strong><br>Princess Elara is safe. The kingdom celebrates your victory.';
+    const readiness = powerScore();
+    $('ogreWarning').textContent=p.rescued ? 'The Ogre has fallen.' : `Ogre threat: Extreme. Your combat score: ${readiness}. Recommended: 105+.`;
+  }
+
+  function travel(zoneId){
+    const z=zones.find(v=>v.id===zoneId);
+    if(!z || state.player.level<z.unlock){ toast(`Reach level ${z.unlock} first.`); return; }
+    state.player.zone=zoneId; state.player.x=320; state.player.y=230; state.world.encounterCooldown=6;
+    spawnZoneContent();
+    log(`You travel to ${z.name}.`, 'info');
+    if(zoneId==='ogrekeep') log('The air shakes. The Iron Ogre is near.', 'bad');
+    updateUI();
+  }
+
+  function drawPortal(portal){
+    ctx.save();
+    ctx.translate(portal.x, portal.y);
+    ctx.fillStyle='#1a1130'; ctx.fillRect(-18,-8,36,26);
+    ctx.fillStyle='#7e4dff'; ctx.fillRect(-14,-4,28,18);
+    ctx.fillStyle='#bda7ff'; ctx.globalAlpha=.35; ctx.fillRect(-10,0,20,10); ctx.globalAlpha=1;
+    ctx.fillStyle='#222'; ctx.fillRect(-22,18,44,5);
+    ctx.font='10px monospace'; ctx.fillStyle='#f4edcf';
+    const label = portal.label.length > 12 ? portal.label.slice(0,12) : portal.label;
+    ctx.fillText(label, -ctx.measureText(label).width/2, -14);
+    ctx.restore();
+  }
+
+  function drawMonster(actor){
+    const info = monsterBook[actor.key];
+    ctx.save();
+    ctx.font=`${Math.round(30*(info.scale||1))}px serif`;
+    ctx.fillText(info.emoji, actor.x-14, actor.y+10);
+    ctx.fillStyle='rgba(0,0,0,.4)';
+    ctx.fillRect(actor.x-18, actor.y+12, 36, 6);
+    ctx.fillStyle='#f4edcf';
+    ctx.font='10px monospace';
+    ctx.fillText(info.name.split(' ')[0], actor.x-18, actor.y-18);
+    ctx.restore();
+  }
+
+  function drawWorld(){
+    const z=currentZone();
+    ctx.fillStyle=z.color; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    for(let y=0;y<canvas.height;y+=32){
+      for(let x=0;x<canvas.width;x+=32){
+        if(((x/32+y/32)&1)===0){ ctx.fillStyle=z.accent; ctx.globalAlpha=.12; ctx.fillRect(x,y,32,32); ctx.globalAlpha=1; }
+      }
+    }
+
+    ctx.fillStyle=z.id==='ogrekeep'?'#33272a':'#8a754c';
+    ctx.fillRect(0,185,640,52);
+    ctx.fillRect(295,0,50,420);
+
+    const deco = z.id==='ogrekeep' ? ['🪨','🔥','🪦'] : z.id==='highlands' ? ['🪨','🌾','🌲'] : z.id==='swamp' ? ['🌿','🪵','🪷'] : ['🌲','🌳','🌾'];
+    for(let i=0;i<20;i++){
+      const x=(i*97 + state.world.seed%113)%620;
+      const y=(i*61 + state.world.seed%71)%400;
+      if(Math.abs(x-320)<55 || Math.abs(y-210)<52) continue;
+      ctx.font='24px serif'; ctx.fillText(deco[i%deco.length],x,y);
+    }
+
+    if(z.id==='ogrekeep'){
+      ctx.fillStyle='#19151a'; ctx.fillRect(245,26,150,105);
+      ctx.fillStyle='#5a4a50'; ctx.fillRect(260,11,30,55); ctx.fillRect(350,11,30,55);
+      ctx.fillStyle='#7a1f27'; ctx.fillRect(305,71,30,60);
+      ctx.fillStyle='#f0b43c'; ctx.fillRect(310,84,20,12);
+      ctx.font='34px serif'; ctx.fillText('👸',304,62);
+    } else {
+      ctx.font='38px serif'; ctx.fillText('⛺',45,65);
+    }
+
+    zonePortals.forEach(drawPortal);
+    zoneActors.forEach(drawMonster);
+
+    const px=state.player.x, py=state.player.y;
+    ctx.fillStyle='#14151b'; ctx.fillRect(px-9,py+11,22,6);
+    ctx.fillStyle='#d8dbe2'; ctx.fillRect(px-7,py-14,16,12);
+    ctx.fillStyle='#333a50'; ctx.fillRect(px-5,py-10,12,4);
+    ctx.fillStyle='#3f62a8'; ctx.fillRect(px-8,py-2,18,16);
+    ctx.fillStyle='#d6b03d'; ctx.fillRect(px-1,py+1,4,11);
+    ctx.fillStyle='#8b8f99'; ctx.fillRect(px+10,py-1,4,18);
+    ctx.fillStyle='#4d342b'; ctx.fillRect(px-6,py+14,6,8); ctx.fillRect(px+4,py+14,6,8);
+
+    const portal = findNearestPortal();
+    const actor = findNearestActor();
+    if(portal || actor){
+      const t = portal ? {x: portal.x, y: portal.y-30, text:'SPACE'} : {x: actor.x, y: actor.y-32, text:'SPACE'};
+      ctx.fillStyle='rgba(10,11,16,.9)';
+      ctx.fillRect(t.x-24, t.y-14, 48, 16);
+      ctx.strokeStyle='#f4c542'; ctx.strokeRect(t.x-24, t.y-14, 48, 16);
+      ctx.fillStyle='#f4edcf'; ctx.font='11px monospace'; ctx.fillText(t.text, t.x-18, t.y-2);
+    }
+
+    ctx.font='14px monospace'; ctx.fillStyle='#f6edcf';
+    ctx.fillText('Fight visible monsters • Use portals for fast travel', 12, 404);
+  }
+
+  function movePlayer(dx,dy){
+    if(battle || inputLock || $('encounterModal').classList.contains('show')) return;
+    const p=state.player;
+    p.x=clamp(p.x+dx,18,622); p.y=clamp(p.y+dy,24,392);
+    p.stamina=clamp(p.stamina+.1,0,maxStamina());
+    drawWorld(); updateUI();
+  }
+
+  function interact(){
+    if(battle || inputLock) return;
+    if($('encounterModal').classList.contains('show')) return;
+    const portal = findNearestPortal();
+    if(portal){
+      travel(portal.to);
+      return;
+    }
+    const actor = findNearestActor();
+    if(actor){
+      openEncounter(actor);
+      return;
+    }
+    toast('Nothing to interact with here.');
+  }
+
+  function scaledMonster(key){
+    const base=monsterBook[key];
+    if(base.boss) return {...base, maxHp:base.hp, currentHp:base.hp};
+    const z=currentZone();
+    const levelBias=Math.max(0,state.player.level-z.level);
+    const mult=1 + (z.level-1)*0.1 + Math.min(levelBias,4)*0.04 + Math.random()*0.12;
+    return {
+      ...base,
+      hp:Math.round(base.hp*mult), str:Math.round(base.str*mult), agi:Math.round(base.agi*mult),
+      iq:Math.round(base.iq*mult), end:Math.round(base.end*mult), xp:Math.round(base.xp*mult),
+      maxHp:Math.round(base.hp*mult), currentHp:Math.round(base.hp*mult)
+    };
+  }
+
+  function startBattle(key, actorId=null){
+    if(battle) return;
+    const enemy=scaledMonster(key);
+    battle={ key, actorId, enemy, playerHp:state.player.hp, turn:'player', debuffs:{enemyAcc:0,enemyAgi:0,playerAcc:0}, rounds:0 };
+    selectedLimb='hand'; selectedTarget='torso';
+    $('battleLog').innerHTML='';
+    $('battleOverlay').classList.add('show');
+    $('battleTitle').textContent=enemy.boss?'FINAL BATTLE':'Monster Encounter';
+    $('arenaEnemyAvatar').textContent = enemy.emoji;
+    $('arenaEnemyTag').textContent = enemy.name;
+    setActionBanner(`A ${enemy.name} stands before you.`);
+    battleLog(`${enemy.name} blocks your path!`, enemy.boss?'bad':'info');
+    if(enemy.boss && powerScore()<90) battleLog('Your instincts scream that this enemy is far beyond you.', 'bad');
+    updateBattleSelections(); updateUI();
+  }
+
+  function updateBattleSelections(){
+    document.querySelectorAll('[data-limb]').forEach(b=>b.classList.toggle('selected',b.dataset.limb===selectedLimb));
+    document.querySelectorAll('[data-target]').forEach(b=>b.classList.toggle('selected',b.dataset.target===selectedTarget));
+  }
+
+  function updateBattleUI(){
+    if(!battle) return;
+    const e=battle.enemy, p=state.player;
+    $('enemyName').textContent=e.name; $('enemyEmoji').textContent=e.emoji;
+    $('arenaEnemyAvatar').textContent=e.emoji; $('arenaEnemyTag').textContent=e.name;
+    $('battlePlayerHpText').textContent=`${Math.ceil(battle.playerHp)}/${maxHp()}`;
+    $('battleEnemyHpText').textContent=`${Math.ceil(e.currentHp)}/${e.maxHp}`;
+    $('battlePlayerHpBar').style.width=(battle.playerHp/maxHp()*100)+'%';
+    $('battleEnemyHpBar').style.width=(e.currentHp/e.maxHp*100)+'%';
+    $('playerCombatStats').textContent=`STR ${p.strength} · AGI ${p.agility} · IQ ${p.intelligence} · END ${p.endurance}`;
+    $('enemyCombatStats').textContent=`STR ${e.str} · AGI ${e.agi} · IQ ${e.iq} · END ${e.end}`;
+    $('turnText').textContent=battle.turn==='player'?'Your turn':'Enemy turn';
+    $('attackBtn').disabled=battle.turn!=='player' || inputLock || state.player.stamina<4;
+    $('potionBtn').disabled=battle.turn!=='player' || state.player.potions<=0 || battle.playerHp>=maxHp();
+    $('fleeBtn').disabled=battle.enemy.boss || battle.turn!=='player';
+  }
+
+  function animateBattle(attacker, verb, target, hit=true){
+    clearTimeout(actionAnimTimer);
+    const player = $('arenaPlayer');
+    const enemy = $('arenaEnemy');
+    const impact = $('impactFx');
+    const targetEl = attacker === 'player' ? enemy : player;
+    const attackerEl = attacker === 'player' ? player : enemy;
+
+    player.classList.remove('attack-right','attack-left','hit-shake','flash-hit');
+    enemy.classList.remove('attack-right','attack-left','hit-shake','flash-hit');
+    impact.classList.remove('impact-burst');
+    void player.offsetWidth;
+
+    if(attacker === 'player') attackerEl.classList.add('attack-right');
+    else attackerEl.classList.add('attack-left');
+
+    setActionBanner(attacker === 'player'
+      ? `Sir Rowan ${verb} toward the enemy's ${target}.`
+      : `${battle.enemy.name} ${verb} at Sir Rowan.`);
+
+    if(hit){
+      setTimeout(()=>{
+        targetEl.classList.add('hit-shake','flash-hit');
+        impact.textContent = attacker === 'player' ? '💥' : '⚡';
+        impact.classList.add('impact-burst');
+      }, 120);
+    }
+
+    actionAnimTimer = setTimeout(()=>{
+      player.classList.remove('attack-right','attack-left','hit-shake','flash-hit');
+      enemy.classList.remove('attack-right','attack-left','hit-shake','flash-hit');
+      impact.classList.remove('impact-burst');
+    }, 420);
+  }
+
+  function playerAttack(){
+    if(!battle || battle.turn!=='player' || inputLock) return;
+    const p=state.player, e=battle.enemy;
+    const staminaCost=selectedLimb==='leg'?8:4;
+    if(p.stamina<staminaCost){ battleLog('Not enough energy. Use a hand attack or recover.', 'bad'); return; }
+    p.stamina-=staminaCost; battle.rounds++;
+
+    const limb = selectedLimb==='hand'
+      ? {power:1, accuracy:10 + p.intelligence*.5, crit:5, verb:'punches'}
+      : {power:1.35, accuracy:-4 + p.agility*.25, crit:8, verb:'kicks'};
+    const targetMap={
+      head:{power:1.55,acc:-20,crit:18,effect:'stun'},
+      torso:{power:1.0,acc:10,crit:2,effect:'none'},
+      arms:{power:.85,acc:0,crit:4,effect:'weaken'},
+      legs:{power:.9,acc:-2,crit:5,effect:'slow'}
+    };
+    const t=targetMap[selectedTarget];
+    const hitChance=clamp(68 + p.agility*1.4 + p.intelligence*.7 + limb.accuracy + t.acc - e.agi*1.15, 18, 96);
+    const roll=Math.random()*100;
+    if(roll>hitChance){
+      animateBattle('player', limb.verb, selectedTarget, false);
+      battleLog(`Your ${selectedLimb} attack misses the ${selectedTarget}.`, 'bad');
+      setTimeout(enemyTurn, 260);
+      return;
+    }
+
+    let damage=(p.strength*1.8 + p.level*2 + rand(1,6)) * limb.power * t.power;
+    damage *= 100/(100+e.end*3.3);
+    const critChance=clamp(limb.crit+t.crit+p.intelligence*.55,5,42);
+    const critical=Math.random()*100<critChance;
+    if(critical) damage*=1.65;
+    damage=Math.max(1,Math.round(damage));
+    e.currentHp=clamp(e.currentHp-damage,0,e.maxHp);
+    animateBattle('player', limb.verb, selectedTarget, true);
+    battleLog(`${critical?'CRITICAL! ':''}You ${limb.verb} the ${e.name}'s ${selectedTarget} for ${damage} damage.`, critical?'goldtext':'good');
+
+    if(t.effect==='weaken' && Math.random()<.45){ battle.debuffs.enemyAcc+=6; battleLog('Its arms weaken. Enemy accuracy falls.', 'info'); }
+    if(t.effect==='slow' && Math.random()<.45){ battle.debuffs.enemyAgi+=2; battleLog('Its legs buckle. Enemy agility falls.', 'info'); }
+    if(t.effect==='stun' && Math.random()<clamp(.12+p.intelligence*.012, .12,.38)){
+      battleLog(`${e.name} is stunned! You gain another turn.`, 'goldtext');
+      updateBattleUI(); updateUI(); return;
+    }
+
+    if(e.currentHp<=0){
+      setTimeout(winBattle, 220);
+      updateBattleUI(); updateUI();
+      return;
+    }
+    updateBattleUI(); updateUI();
+    setTimeout(enemyTurn, 320);
+  }
+
+  function enemyTurn(){
+    if(!battle) return;
+    battle.turn='enemy'; inputLock=true; updateBattleUI();
+    setTimeout(()=>{
+      if(!battle) return;
+      const e=battle.enemy, p=state.player;
+      const effectiveAgi=Math.max(1,e.agi-battle.debuffs.enemyAgi);
+      const attackTypes=[
+        {name:'smashes',power:1.1,acc:0, verb:'smashes'},
+        {name:'swings wildly at',power:1.35,acc:-12, verb:'swings wildly'},
+        {name:'jabs',power:.8,acc:12, verb:'jabs'}
+      ];
+      const a=attackTypes[rand(0,attackTypes.length-1)];
+      const hit=clamp(66+effectiveAgi*1.2+e.iq*.35+a.acc-p.agility*1.1-battle.debuffs.enemyAcc,16,94);
+      if(Math.random()*100>hit){
+        animateBattle('enemy', a.verb, 'torso', false);
+        battleLog(`${e.name} ${a.name} you but misses.`, 'good');
+      } else {
+        let dmg=(e.str*1.55+rand(1,7))*a.power;
+        dmg*=100/(100+p.endurance*3.6);
+        const crit=Math.random()*100<clamp(4+e.iq*.45-p.intelligence*.15,3,25);
+        if(crit) dmg*=1.5;
+        dmg=Math.max(1,Math.round(dmg));
+        battle.playerHp=clamp(battle.playerHp-dmg,0,maxHp());
+        animateBattle('enemy', a.verb, 'torso', true);
+        battleLog(`${e.name} ${a.name} you for ${dmg} damage${crit?' — critical!':''}`, 'bad');
+      }
+      p.stamina=clamp(p.stamina+6+p.endurance*.12,0,maxStamina());
+      if(battle.playerHp<=0){ setTimeout(loseBattle, 220); return; }
+      battle.turn='player'; inputLock=false; updateBattleUI(); updateUI();
+    },420);
+  }
+
+  function usePotion(){
+    if(!battle || battle.turn!=='player' || state.player.potions<=0) return;
+    state.player.potions--;
+    const heal=Math.round(maxHp()*.38)+10;
+    battle.playerHp=clamp(battle.playerHp+heal,0,maxHp());
+    setActionBanner('Sir Rowan drinks a potion and regains strength.');
+    battleLog(`You drink a potion and recover ${heal} HP.`, 'good');
+    updateBattleUI(); updateUI();
+    setTimeout(enemyTurn, 260);
+  }
+
+  function fleeBattle(){
+    if(!battle || battle.enemy.boss) return;
+    const chance=clamp(52+state.player.agility*2-battle.enemy.agi*1.3,20,90);
+    if(Math.random()*100<chance){
+      log(`You escaped from ${battle.enemy.name}.`, 'info');
+      state.player.hp=Math.max(1,battle.playerHp);
+      if(battle.actorId){
+        const actor = zoneActors.find(a=>a.id===battle.actorId);
+        if(actor){ actor.x = clamp(actor.x + rand(-100,100), 40, 600); actor.y = clamp(actor.y + rand(-60,60), 50, 360); }
+      }
+      closeBattle();
+    } else {
+      battleLog('You fail to escape!', 'bad');
+      setTimeout(enemyTurn, 260);
+    }
+  }
+
+  function removeActorById(id){
+    if(!id) return;
+    zoneActors = zoneActors.filter(a=>a.id!==id);
+  }
+
+  function winBattle(){
+    const e=battle.enemy;
+    const gold=rand(e.gold[0],e.gold[1]);
+    state.player.hp=Math.max(1,battle.playerHp);
+    state.player.wins++;
+    state.player.gold+=gold;
+    gainXp(e.xp);
+    if(Math.random()<.28 && !e.boss) state.player.potions++;
+    if(Math.random()<.18 || e.boss){
+      if(!state.player.inventory.includes(e.loot)) state.player.inventory.push(e.loot);
+    }
+    removeActorById(battle.actorId);
+    log(`Defeated ${e.name}: +${e.xp} XP, +${gold} gold.`, 'good');
+    if(e.boss){
+      state.player.rescued=true; state.quests.ogre=true;
+      state.player.inventory.push('Royal Medal');
+      autoSave();
+      closeBattle();
+      $('victoryStats').textContent=`Level ${state.player.level} · ${state.player.wins} victories · Combat score ${powerScore()}`;
+      $('victoryModal').classList.add('show');
+      return;
+    }
+    if(zoneActors.length < 3){ spawnZoneContent(); }
+    closeBattle(); autoSave(); updateUI();
+  }
+
+  function loseBattle(){
+    const e=battle.enemy;
+    state.player.losses++;
+    const lost=Math.min(state.player.gold, Math.ceil(state.player.gold*.18));
+    state.player.gold-=lost;
+    state.player.hp=Math.max(1,Math.round(maxHp()*.45));
+    state.player.stamina=Math.round(maxStamina()*.5);
+    state.player.zone='meadow'; state.player.x=320; state.player.y=230;
+    spawnZoneContent();
+    log(`${e.name} defeated you. You awaken at camp and lose ${lost} gold.`, 'bad');
+    closeBattle(); autoSave(); updateUI();
+  }
+
+  function closeBattle(){
+    battle=null; inputLock=false; $('battleOverlay').classList.remove('show'); setActionBanner('Choose how to strike.'); updateUI();
+  }
+
+  function gainXp(amount){
+    const p=state.player;
+    p.xp+=amount;
+    while(p.xp>=p.xpNext){
+      p.xp-=p.xpNext; p.level++; p.skillPoints+=3; p.xpNext=Math.round(p.xpNext*1.28+20);
+      p.hp=maxHp(); p.stamina=maxStamina();
+      log(`LEVEL UP! You are now level ${p.level} and gain 3 skill points.`, 'goldtext');
+      toast(`Level ${p.level}! +3 skill points`);
+      spawnZoneContent();
+    }
+  }
+
+  function spendPoint(stat){
+    const p=state.player;
+    if(p.skillPoints<=0) return;
+    const oldMaxHp=maxHp(), oldMaxSt=maxStamina();
+    p[stat]++; p.skillPoints--;
+    if(stat==='endurance') p.hp+=maxHp()-oldMaxHp;
+    if(stat==='agility' || stat==='endurance') p.stamina+=maxStamina()-oldMaxSt;
+    log(`${stat==='intelligence'?'Battle intelligence':stat} increased.`, 'info');
+    updateUI(); autoSave();
+  }
+
+  function rest(){
+    const p=state.player;
+    if(p.gold<10){ toast('Not enough gold.'); return; }
+    p.gold-=10; p.hp=maxHp(); p.stamina=maxStamina();
+    log('You rest at camp and fully recover.', 'good'); updateUI(); autoSave();
+  }
+
+  function autoSave(){ try { storage.set('ogrefallSave',JSON.stringify(state)); } catch(err) { console.warn('Save unavailable', err); } }
+  function saveGame(){ autoSave(); toast('Game saved.'); }
+  function loadGame(showToast=true){
+    let raw = null;
+    try { raw = storage.get('ogrefallSave'); } catch(err) { console.warn('Load unavailable', err); }
+    if(!raw){ if(showToast) toast('No saved game found.'); return false; }
+    try{
+      const loaded=JSON.parse(raw);
+      state={...defaultState(),...loaded,player:{...defaultState().player,...loaded.player},world:{...defaultState().world,...loaded.world},quests:{...defaultState().quests,...loaded.quests}};
+      spawnZoneContent();
+      if(showToast) toast('Game loaded.');
+      log('Your adventure continues.', 'info'); updateUI(); return true;
+    } catch(err){ console.error(err); toast('Save file is damaged.'); return false; }
+  }
+  function resetGame(){
+    if(!confirm('Start a new adventure? This replaces your current save.')) return;
+    state=defaultState(); $('mainLog').innerHTML='';
+    spawnZoneContent();
+    log('Princess Elara has been taken by the Iron Ogre.', 'bad');
+    log('Train in Greenmeadow, gain XP, and spend skill points.', 'info');
+    autoSave(); updateUI();
+  }
+
+  document.querySelectorAll('[data-stat]').forEach(b=>bindTap(b,()=>spendPoint(b.dataset.stat)));
+  document.querySelectorAll('[data-limb]').forEach(b=>bindTap(b,()=>{selectedLimb=b.dataset.limb;updateBattleSelections();}));
+  document.querySelectorAll('[data-target]').forEach(b=>bindTap(b,()=>{selectedTarget=b.dataset.target;updateBattleSelections();}));
+  document.querySelectorAll('.move-btn').forEach(b=>{
+    const dir=b.dataset.dir;
+    bindTap(b,()=>{
+      if(dir==='up') movePlayer(0,-18); else if(dir==='down') movePlayer(0,18); else if(dir==='left') movePlayer(-18,0); else if(dir==='right') movePlayer(18,0); else interact();
+    });
+  });
+  bindTap($('attackBtn'),playerAttack);
+  bindTap($('potionBtn'),usePotion);
+  bindTap($('fleeBtn'),fleeBattle);
+  bindTap($('restBtn'),rest);
+  bindTap($('saveBtn'),saveGame);
+  bindTap($('loadBtn'),()=>loadGame(true));
+  bindTap($('resetBtn'),resetGame);
+  bindTap($('continueBtn'),()=>$('victoryModal').classList.remove('show'));
+  bindTap($('encounterAttackBtn'),beginEncounterAttack);
+  bindTap($('encounterFleeBtn'),fleeEncounter);
+  $('encounterModal').addEventListener('click',e=>{ if(e.target.id==='encounterModal') fleeEncounter(); });
+
+  window.addEventListener('keydown',e=>{
+    const key=e.key.toLowerCase();
+    if(['arrowup','arrowdown','arrowleft','arrowright',' ','w','a','s','d','enter'].includes(key)) e.preventDefault();
+    if($('encounterModal').classList.contains('show')){
+      if(key==='enter' || key===' ') beginEncounterAttack();
+      if(key==='escape') fleeEncounter();
+      return;
+    }
+    if(battle){
+      if(key==='enter' || key===' ') playerAttack();
+      if(key==='escape') fleeBattle();
+      return;
+    }
+    if(key==='arrowup'||key==='w') movePlayer(0,-18);
+    if(key==='arrowdown'||key==='s') movePlayer(0,18);
+    if(key==='arrowleft'||key==='a') movePlayer(-18,0);
+    if(key==='arrowright'||key==='d') movePlayer(18,0);
+    if(key===' ') interact();
+  }, {passive:false});
+
+  document.addEventListener('contextmenu',e=>{ if(e.target.closest('button,canvas')) e.preventDefault(); });
+  window.addEventListener('beforeunload',autoSave);
+
+  if(!loadGame(false)){
+    state.player.hp=maxHp(); state.player.stamina=maxStamina();
+    spawnZoneContent();
+    log('Princess Elara has been taken by the Iron Ogre.', 'bad');
+    log('Visible monsters now roam every area. Use SPACE near them to attack or flee.', 'info');
+    log('Use glowing portals on the map to travel between locations.', 'info');
+    autoSave();
+  }
+  $('iosNotice').classList.add('ready');
+  updateUI();
+})();
+</script>
+</body>
+</html>
